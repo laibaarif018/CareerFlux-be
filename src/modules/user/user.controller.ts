@@ -1,21 +1,78 @@
-import { Controller, Get,Param,Body ,Post} from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Body,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { User } from './user.schema';
-import { UserDto } from './__dto__/user.dto';
+import { UserDto } from './dto/user.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
+
+interface IResponse<T> {
+  statusCode: number;
+  message: string;
+  payload?: T;
+}
 
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
-   @Post()
+  @Post()
   @ApiResponse({ status: 201, description: 'User created successfully' })
-  async create(@Body() createUserDto: UserDto): Promise<User> {
-      return this.userService.create(createUserDto);
+  async create(
+    @Body() createUserDto: UserDto,
+  ): Promise<IResponse<{ user: User }>> {
+    const user = await this.userService.create(createUserDto);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'User created successfully',
+      payload: { user },
+    };
   }
-  
-  @Get(':id')
-  @ApiResponse({ status: 200, description: 'User retrieved successfully' })
-  findOne(@Param('id') id: string): Promise<User> {
-    return this.userService.findUser(id);
+
+  @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiResponse({
+    status: 200,
+    description: 'User profile retrieved successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async getProfile(@Req() req): Promise<IResponse<{ user: User }>> {
+    const user = await this.userService.findUser(req.user.sub);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'User profile retrieved successfully',
+      payload: { user },
+    };
+  }
+
+  @Put('profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiResponse({ status: 200, description: 'Profile updated successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async updateProfile(
+    @Req() req,
+    @Body() updateData: UpdateProfileDto,
+  ): Promise<IResponse<{ updatedUser: User }>> {
+    const updatedUser = await this.userService.updateProfile(
+      req.user.sub,
+      updateData,
+    );
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Profile updated successfully',
+      payload: { updatedUser },
+    };
   }
 }

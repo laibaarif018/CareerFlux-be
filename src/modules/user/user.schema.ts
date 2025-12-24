@@ -27,7 +27,7 @@ export class User {
   verificationCode?: string;
 
   @Prop()
-  phone: string;
+  phoneNumber: string;
 
   @Prop()
   location: string;
@@ -45,11 +45,7 @@ export class User {
   preferredLocations: string[];
 
   @Prop({ type: Object })
-  preferredSalaryRange: {
-    min: number;
-    max: number;
-    currency: string;
-  };
+  minimumSalaryExpected:Number;
 
   @Prop([{ type: Types.ObjectId, ref: 'Job' }])
   savedJobs: Types.ObjectId[];

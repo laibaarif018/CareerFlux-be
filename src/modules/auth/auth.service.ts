@@ -8,11 +8,11 @@ import { Model,Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserDocument } from '../user/user.schema';
-import { SignInDto } from './__dto__/signin.dto';
-import { LoginDto } from './__dto__/login.dto';
-import { VerifyDto } from './__dto__/verify.dto';
-import { ForgotPasswordDto } from './__dto__/forgot.password.dto';
-import { ResetPasswordDto } from './__dto__/reset.password.dto';
+import { SignInDto } from './dto/signin.dto';
+import { LoginDto } from './dto/login.dto';
+import { VerifyDto } from './dto/verify.dto';
+import { ForgotPasswordDto } from './dto/forgot.password.dto';
+import { ResetPasswordDto } from './dto/reset.password.dto';
 import { generateEmail } from '../../templates/email.template';
 import { UserService } from '../user/user.service';
 
@@ -228,8 +228,6 @@ async googleAuth(googleUser: any) {
     needsPasswordSetup: !user.isPasswordSet,
   };
 }
-
-
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
     console.log("inside")

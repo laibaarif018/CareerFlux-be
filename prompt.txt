@@ -1,0 +1,7 @@
+I’m developing a NestJS backend with MongoDB as the database. I’ve already implemented an authentication API. Now, I need to create an API endpoint for updating a user’s profile.
+Requirements:
+
+Code Review: Review my existing code files to understand the current design patterns and architecture.
+Consistency: Write the new API code following the same design and structure as my existing codebase.
+Focus: Keep the implementation minimal and specific—only include what’s necessary for the profile update functionality.
+Exclusions: Do not create test classes or add unnecessary features.

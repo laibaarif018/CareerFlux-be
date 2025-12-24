@@ -13,16 +13,16 @@ import {
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
-import { EmailCheckDto } from './__dto__/email.dto';
-import { LoginDto } from './__dto__/login.dto';
-import { SignInDto } from './__dto__/signin.dto';
+import { EmailCheckDto } from './dto/email.dto';
+import { LoginDto } from './dto/login.dto';
+import { SignInDto } from './dto/signin.dto';
 import { JwtAuthGuard } from './jwt/jwt.auth.gaurd';
-import { ForgotPasswordDto } from './__dto__/forgot.password.dto';
-import { ResetPasswordDto } from './__dto__/reset.password.dto';
-import { VerifyDto } from './__dto__/verify.dto';
+import { ForgotPasswordDto } from './dto/forgot.password.dto';
+import { ResetPasswordDto } from './dto/reset.password.dto';
+import { VerifyDto } from './dto/verify.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { Types } from 'mongoose';
-import { ConnectGoogleDto } from './__dto__/connect.google';
+import { ConnectGoogleDto } from './dto/connect.google';
 
 @ApiTags('auth')
 @Controller('auth')
