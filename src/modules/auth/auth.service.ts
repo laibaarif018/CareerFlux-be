@@ -1,0 +1,243 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model,Types } from 'mongoose';
+import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { User, UserDocument } from '../user/user.schema';
+import { SignInDto } from './__dto__/signin.dto';
+import { LoginDto } from './__dto__/login.dto';
+import { VerifyDto } from './__dto__/verify.dto';
+import { ForgotPasswordDto } from './__dto__/forgot.password.dto';
+import { ResetPasswordDto } from './__dto__/reset.password.dto';
+import { generateEmail } from '../../templates/email.template';
+import { UserService } from '../user/user.service';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    private jwtService: JwtService,
+    private usersService: UserService,
+  ) {}
+
+  /* ---------------- EMAIL CHECK ---------------- */
+  async checkEmail(email: string) {
+    const user = await this.userModel.findOne({ email });
+    return {
+      exists: !!user,
+      hasPassword: !!user?.password,
+      userId: user?._id,
+    };
+  }
+
+  /* ---------------- SIGNUP ---------------- */
+  async signup(dto: SignInDto) {
+    const { password } = dto;
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const verificationCode = Math.floor(
+      100000 + Math.random() * 900000,
+    ).toString();
+
+    const user = await this.usersService.create({
+      ...dto,
+      password: hashedPassword,
+      isPasswordSet: true,
+      verificationCode,
+    });
+
+    generateEmail(
+      user.email,
+      'Email Verification',
+      verificationCode,
+      user.name,
+    );
+
+    return { email: user.email };
+  }
+
+  /* ---------------- LOGIN ---------------- */
+  async login(dto: LoginDto) {
+    console.log('Attempting to authenticate user with email:', dto.email);
+    const user = await this.userModel.findOne({ email: dto.email });
+    console.log('User found:', user ? user.email : 'No user found');
+    if (!user || !user.password) {
+      console.log('Authentication failed: Invalid credentials');
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    console.log(dto.password);
+    console.log('hashed', user.password);
+
+    const match = await bcrypt.compare(dto.password, user.password);
+    console.log('Password match result:', match);
+    if (!match) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    console.log('User authenticated successfully:', user.email);
+
+    return this.createJwt(user);
+  }
+
+  /* ---------------- VERIFY EMAIL ---------------- */
+  async verify(dto: VerifyDto) {
+    const user = await this.usersService.findUser(dto.email);
+
+    if (user.emailVerifiedAt) {
+      throw new BadRequestException('User already verified');
+    }
+
+    if (user.verificationCode !== dto.code) {
+      throw new BadRequestException('Invalid verification code');
+    }
+
+    user.emailVerifiedAt = new Date();
+    user.verificationCode = 'null';
+    await user.save();
+
+    return this.createJwt(user);
+  }
+
+  /* ---------------- FORGOT PASSWORD ---------------- */
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const user = await this.usersService.findUser(dto.email);
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    user.verificationCode = code;
+    await user.save();
+
+    generateEmail(user.email, 'Password Reset', code, user.name);
+
+    return { email: user.email };
+  }
+
+  /* ---------------- RESET PASSWORD ---------------- */
+  async resetPassword(dto: ResetPasswordDto) {
+    const user = await this.usersService.findUser(dto.email);
+
+    if (user.verificationCode !== dto.code) {
+      throw new BadRequestException('Invalid verification code');
+    }
+
+    user.password = await bcrypt.hash(dto.newPassword, 10);
+    user.verificationCode = 'null';
+    user.isPasswordSet = true;
+    await user.save();
+
+    return { success: true };
+  }
+
+ //SET PASSWORD (GOOGLE USERS) 
+  async setPassword(userId: string, password: string) {
+    console.log("Set password ")
+    const user = await this.userModel.findById( userId);
+    console.log("user found", user)
+    if (!user) throw new Error('User not found'); 
+    const hash = await bcrypt.hash(password, 10);
+    await this.userModel.findByIdAndUpdate(userId, {
+      password: hash,
+      isPasswordSet: true,
+    });
+    console.log("password set")
+    return this.createJwt(user);
+  }
+
+  /* ---------------- SET ROLE ---------------- */
+  async setRole(userId: string, role: 'jobseeker' | 'company') {
+    await this.userModel.findByIdAndUpdate(userId, { role });
+    return { success: true };
+  }
+
+  /* ---------------- GOOGLE AUTH ---------------- */
+async googleAuth(googleUser: any) {
+  const { email, name, googleId } = googleUser
+
+  let user = await this.userModel.findOne({ email })
+
+  if (user && !user.googleId) {
+    const code = Math.floor(100000 + Math.random() * 900000).toString()
+
+    user.verificationCode = code
+    await user.save()
+
+    await generateEmail(
+      user.email,
+      'Email Verification',
+      code,
+      user.name,
+    )
+
+    return {
+      verificationRequired: true,
+      email,
+      googleId,
+    }
+  }
+  if (user && user.googleId && user.googleId !== googleId) {
+    throw new UnauthorizedException(
+      'This email is already linked with another Google account',
+    )
+  }
+  if (user && user.googleId === googleId) {
+    return {
+      token: this.createJwt(user),
+      user,
+      needsPasswordSetup: !user.isPasswordSet,
+    }
+  }
+
+  // 🆕 New Google user → CREATE
+  user = await this.userModel.create({
+    name,
+    email,
+    googleId,
+    isGoogleLinked: true,
+    isPasswordSet: false,
+  })
+
+  return {
+    token: this.createJwt(user),
+    user,
+    needsPasswordSetup: true,
+  }
+}
+
+  async verifyGoogleLink(email: string, code: string, googleId: string) {
+  const user = await this.userModel.findOne({ email });
+
+  if (!user) {
+    throw new UnauthorizedException('User not found');
+  }
+
+  if (
+    user.verificationCode !== code) {
+    throw new UnauthorizedException('Invalid or expired code');
+  }
+  user.googleId = googleId;
+  user.isGoogleLinked = true;
+  user.verificationCode = "null";
+
+
+  await user.save();
+
+  return {
+    token: this.createJwt(user),
+    user,
+    needsPasswordSetup: !user.isPasswordSet,
+  };
+}
+
+
+  /* ---------------- JWT CREATION ---------------- */
+  private createJwt(user: UserDocument) {
+    console.log("inside")
+    return this.jwtService.sign({
+      sub: String(user._id),
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    });
+  }
+}
