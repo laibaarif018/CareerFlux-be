@@ -4,20 +4,24 @@ import { Model,isValidObjectId } from 'mongoose';
 import { User } from './user.schema';
 import { UserDto } from './dto/user.dto'
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { Resume } from '../resume/resume.schema';
 
 @Injectable()
 export class UserService {
-     constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+     constructor(
+      @InjectModel(User.name) private userModel: Model<User>,
+      @InjectModel(Resume.name) private resumeModel: Model<Resume>
+     ) {}
 
-     
+
  async create(createUserDto: UserDto): Promise<User> {
-  const newUser = new this.userModel(createUserDto); 
+  const newUser = new this.userModel(createUserDto);
   return newUser.save();
 }
-    
+
   async findUser(identifier: string) {
     if (isValidObjectId(identifier)) {
-      console.log("in find user ")
+      // console.log("in find user ")
       const userById = await this.userModel.findOne({ _id: identifier });
       if (!userById) throw new NotFoundException('User not found');
       return userById;
@@ -54,6 +58,26 @@ export class UserService {
     }
 
     return updatedUser;
+  }
+
+  async deleteUser(userId: string) {
+    // Validate that the user exists
+    const existingUser = await this.userModel.findById(userId);
+    if (!existingUser) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Delete all associated resumes
+    await this.resumeModel.deleteMany({ userId: userId });
+
+    // Delete the user
+    const deletedUser = await this.userModel.findByIdAndDelete(userId);
+
+    if (!deletedUser) {
+      throw new NotFoundException('User not found after delete attempt');
+    }
+
+    return deletedUser;
   }
 
 }

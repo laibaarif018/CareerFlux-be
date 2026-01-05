@@ -9,16 +9,13 @@ import cookieParser from 'cookie-parser';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  /* ---------------- COOKIE PARSER ---------------- */
   app.use(cookieParser());
 
-  /* ---------------- CORS (REQUIRED FOR COOKIES) ---------------- */
   app.enableCors({
-    origin: 'http://localhost:3000', // frontend URL
-    credentials: true,               // ⭐ REQUIRED for cookies
+    origin: 'http://localhost:3000',
+    credentials: true,
   });
 
-  /* ---------------- VALIDATION ---------------- */
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -26,21 +23,18 @@ async function bootstrap() {
     }),
   );
 
-  /* ---------------- GLOBAL EXCEPTION FILTER ---------------- */
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  /* ---------------- SWAGGER ---------------- */
   const config = new DocumentBuilder()
     .setTitle('Career Flux API')
     .setDescription('Career Flux API description')
     .setVersion('1.0')
-    .addBearerAuth() // optional now (cookies preferred)
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 
-  /* ---------------- SERVER ---------------- */
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 5000;
 

@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
   HttpStatus,
+  Delete,
 } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 import { UserService } from './user.service';
@@ -15,6 +16,7 @@ import { User } from './user.schema';
 import { UserDto } from './dto/user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
+import { DeleteUserResponseDto } from './dto/delete-user.dto';
 
 interface IResponse<T> {
   statusCode: number;
@@ -73,6 +75,25 @@ export class UserController {
       statusCode: HttpStatus.OK,
       message: 'Profile updated successfully',
       payload: { updatedUser },
+    };
+  }
+
+  @Delete('profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiResponse({ status: 200, description: 'User deleted successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async deleteUser(
+    @Req() req,
+  ): Promise<IResponse<{ userId: string; email: string }>> {
+    const deletedUser = await this.userService.deleteUser(req.user.sub);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'User deleted successfully',
+      payload: {
+        userId: deletedUser._id.toString(),
+        email: deletedUser.email
+      },
     };
   }
 }
