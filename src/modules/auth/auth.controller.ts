@@ -64,13 +64,14 @@ export class AuthController {
   ) {
     const token = await this.authService.login(dto);
 
-    res.cookie('access_token', token, this.getCookieOptions());
+    res.cookie('access_token', token.token, this.getCookieOptions());
     // console.log("cookie",res.cookie('access_token', token, this.getCookieOptions()))
     console.log('Login successful, cookie set.');
 
     return {
       statusCode: HttpStatus.OK,
       message: 'User logged in successfully',
+      payload:token.role
     };
   }
 

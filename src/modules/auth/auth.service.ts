@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model,Types } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserDocument } from '../user/user.schema';
@@ -77,8 +77,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
     console.log('User authenticated successfully:', user.email);
-
-    return this.createJwt(user);
+    const token = this.createJwt(user);
+    return {
+      token: token,
+      role: user.role,
+    };
   }
 
   /* ---------------- VERIFY EMAIL ---------------- */
@@ -129,18 +132,18 @@ export class AuthService {
     return { success: true };
   }
 
- //SET PASSWORD (GOOGLE USERS) 
+  //SET PASSWORD (GOOGLE USERS)
   async setPassword(userId: string, password: string) {
-    console.log("Set password ")
-    const user = await this.userModel.findById( userId);
-    console.log("user found", user)
-    if (!user) throw new Error('User not found'); 
+    console.log('Set password ');
+    const user = await this.userModel.findById(userId);
+    console.log('user found', user);
+    if (!user) throw new Error('User not found');
     const hash = await bcrypt.hash(password, 10);
     await this.userModel.findByIdAndUpdate(userId, {
       password: hash,
       isPasswordSet: true,
     });
-    console.log("password set")
+    console.log('password set');
     return this.createJwt(user);
   }
 
@@ -151,86 +154,79 @@ export class AuthService {
   }
 
   /* ---------------- GOOGLE AUTH ---------------- */
-async googleAuth(googleUser: any) {
-  const { email, name, googleId } = googleUser
+  async googleAuth(googleUser: any) {
+    const { email, name, googleId } = googleUser;
 
-  let user = await this.userModel.findOne({ email })
+    let user = await this.userModel.findOne({ email });
 
-  if (user && !user.googleId) {
-    const code = Math.floor(100000 + Math.random() * 900000).toString()
+    if (user && !user.googleId) {
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
 
-    user.verificationCode = code
-    await user.save()
+      user.verificationCode = code;
+      await user.save();
 
-    await generateEmail(
-      user.email,
-      'Email Verification',
-      code,
-      user.name,
-    )
+      await generateEmail(user.email, 'Email Verification', code, user.name);
 
-    return {
-      verificationRequired: true,
+      return {
+        verificationRequired: true,
+        email,
+        googleId,
+      };
+    }
+    if (user && user.googleId && user.googleId !== googleId) {
+      throw new UnauthorizedException(
+        'This email is already linked with another Google account',
+      );
+    }
+    if (user && user.googleId === googleId) {
+      return {
+        token: this.createJwt(user),
+        user,
+        needsPasswordSetup: !user.isPasswordSet,
+      };
+    }
+
+    // 🆕 New Google user → CREATE
+    user = await this.userModel.create({
+      name,
       email,
       googleId,
+      isGoogleLinked: true,
+      isPasswordSet: false,
+    });
+
+    return {
+      token: this.createJwt(user),
+      user,
+      needsPasswordSetup: true,
+    };
+  }
+
+  async verifyGoogleLink(email: string, code: string, googleId: string) {
+    const user = await this.userModel.findOne({ email });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
     }
-  }
-  if (user && user.googleId && user.googleId !== googleId) {
-    throw new UnauthorizedException(
-      'This email is already linked with another Google account',
-    )
-  }
-  if (user && user.googleId === googleId) {
+
+    if (user.verificationCode !== code) {
+      throw new UnauthorizedException('Invalid or expired code');
+    }
+    user.googleId = googleId;
+    user.isGoogleLinked = true;
+    user.verificationCode = 'null';
+
+    await user.save();
+
     return {
       token: this.createJwt(user),
       user,
       needsPasswordSetup: !user.isPasswordSet,
-    }
+    };
   }
-
-  // 🆕 New Google user → CREATE
-  user = await this.userModel.create({
-    name,
-    email,
-    googleId,
-    isGoogleLinked: true,
-    isPasswordSet: false,
-  })
-
-  return {
-    token: this.createJwt(user),
-    user,
-    needsPasswordSetup: true,
-  }
-}
-
-  async verifyGoogleLink(email: string, code: string, googleId: string) {
-  const user = await this.userModel.findOne({ email });
-
-  if (!user) {
-    throw new UnauthorizedException('User not found');
-  }
-
-  if (
-    user.verificationCode !== code) {
-    throw new UnauthorizedException('Invalid or expired code');
-  }
-  user.googleId = googleId;
-  user.isGoogleLinked = true;
-  user.verificationCode = "null";
-
-
-  await user.save();
-
-  return {
-    token: this.createJwt(user),
-    user,
-    needsPasswordSetup: !user.isPasswordSet,
-  };
-}
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
-    console.log("inside")
+    console.log('inside');
     return this.jwtService.sign({
       sub: String(user._id),
       email: user.email,

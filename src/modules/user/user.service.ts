@@ -4,14 +4,10 @@ import { Model,isValidObjectId } from 'mongoose';
 import { User } from './user.schema';
 import { UserDto } from './dto/user.dto'
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { Resume } from '../resume/resume.schema';
 
 @Injectable()
 export class UserService {
-     constructor(
-      @InjectModel(User.name) private userModel: Model<User>,
-      @InjectModel(Resume.name) private resumeModel: Model<Resume>
-     ) {}
+     constructor(@InjectModel(User.name) private userModel: Model<User>) {}
 
 
  async create(createUserDto: UserDto): Promise<User> {
@@ -68,7 +64,12 @@ export class UserService {
     }
 
     // Delete all associated resumes
-    await this.resumeModel.deleteMany({ userId: userId });
+    const { connection } = require('mongoose');
+    const ResumeModel = connection.models.Resume;
+
+    if (ResumeModel) {
+      await ResumeModel.deleteMany({ userId: userId });
+    }
 
     // Delete the user
     const deletedUser = await this.userModel.findByIdAndDelete(userId);
