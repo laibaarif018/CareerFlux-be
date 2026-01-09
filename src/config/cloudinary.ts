@@ -13,24 +13,42 @@ export class CloudinaryService {
 
   async uploadFile(
     file: Express.Multer.File,
-    folder: string, 
+    folder: string,
     options?: UploadApiOptions
   ) {
-    // Force PDFs to be uploaded as raw files
+    // Determine the appropriate resource type and format based on file mimetype
+    let resourceType: 'image' | 'raw' | 'video' |'auto';
+    let format: string | undefined;
+
+    if (file.mimetype.startsWith('image/')) {
+      resourceType = 'image';
+      // Don't force a format for images, let Cloudinary auto-detect
+      format = undefined;
+    } else if (file.mimetype === 'application/pdf') {
+      resourceType = 'raw'; // For PDF files
+      format = 'pdf';
+    } else {
+      resourceType = 'raw'; // For other file types like DOCX
+    }
+
     const uploadOptions: UploadApiOptions = {
       folder,
-      resource_type: 'auto',
-      overwrite:true, 
-      invalidate:true,
+      resource_type: resourceType,
+      overwrite: true,
+      invalidate: true,
       access_mode: "public",
-       format: 'pdf',
       ...options,
     };
+
+    // Only add format if it's defined
+    if (format) {
+      (uploadOptions as any).format = format;
+    }
 
     return new Promise<any>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
-          uploadOptions, 
+          uploadOptions,
           (error, result) => {
             if (error) return reject(error);
             resolve(result);
@@ -40,7 +58,7 @@ export class CloudinaryService {
     });
   }
 
-  async deleteFile(publicId: string, resourceType: 'image' | 'raw' = 'image') {
+  async deleteFile(publicId: string, resourceType: 'image' | 'raw' | 'video' = 'image') {
     return cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   }
 }

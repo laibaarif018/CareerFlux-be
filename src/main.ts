@@ -28,12 +28,12 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Career Flux API')
     .setDescription('Career Flux API description')
-    .setVersion('1.0')
+    .setVersion('1.1')
     .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('docs', app, document);
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 5000;

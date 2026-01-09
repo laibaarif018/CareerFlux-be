@@ -14,7 +14,7 @@ import {
 import { FileInterceptor,} from '@nestjs/platform-express';
 import { ResumeService } from './resume.service';
 import { CloudinaryService } from '../../config/cloudinary';
-import { multerConfig } from 'src/config/multer';
+import { pdfMulterConfig } from '../../config/multer';
 import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
 import { DeleteResumeResponseDto } from './dto/delete.resume.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -31,7 +31,7 @@ export class ResumeController {
   ) {}
 
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file', multerConfig))
+  @UseInterceptors(FileInterceptor('file', pdfMulterConfig))
   async uploadResume(@UploadedFile() file: Express.Multer.File, @Req() req) {
     console.log('in controlleer');
     const userId = req.user.sub;

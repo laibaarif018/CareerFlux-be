@@ -7,6 +7,8 @@ import { UserModule } from './modules/user/user.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ResumeModule } from './modules/resume/resume.module';
 import { QueueModule } from './modules/queue/queue.module';
+import { CompanyModule } from './modules/company/company.module';
+
 
 @Module({
   imports: [
@@ -23,7 +25,8 @@ import { QueueModule } from './modules/queue/queue.module';
     UserModule,
     AuthModule,
     ResumeModule,
-    QueueModule
+    QueueModule,
+    CompanyModule
   ],
   controllers: [AppController],
   providers: [AppService],

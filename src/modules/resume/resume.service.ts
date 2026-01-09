@@ -9,8 +9,6 @@ import { PDFParse } from 'pdf-parse';
 import { Resume, ParsingStatus } from './resume.schema';
 import { QueueService } from '../queue/queue.service';
 import { CloudinaryService } from '../../config/cloudinary';
-import { OpenRouterService } from '../open-router/open-router.service';
-import { AnalysiseDto } from './dto/analysis.dto';
 
 @Injectable()
 export class ResumeService {
@@ -18,7 +16,7 @@ export class ResumeService {
     @InjectModel(Resume.name) private resumeModel: Model<Resume>,
     private queueService: QueueService,
     private cloudinaryService: CloudinaryService,
-    private openRouterService: OpenRouterService,
+
   ) {}
 
 
