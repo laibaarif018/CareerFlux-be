@@ -3,7 +3,7 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type JobSeekerDocument = HydratedDocument<JobSeeker>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'job_seekers' })
 export class JobSeeker {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, unique: true })
   userId: Types.ObjectId;
@@ -37,3 +37,5 @@ export class JobSeeker {
 }
 
 export const JobSeekerSchema = SchemaFactory.createForClass(JobSeeker);
+
+

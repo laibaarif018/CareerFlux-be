@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 
-export type ResumeDocument = Document & Resume;
+export type ResumeDocument = HydratedDocument<Resume>;
 
 export enum ParsingStatus {
   PENDING = 'pending',
@@ -10,8 +10,8 @@ export enum ParsingStatus {
 }
 
 @Schema()
-export class Resume extends Document {
-  @Prop({ required: true, ref:"User"})
+export class Resume {
+  @Prop({ required: true, ref: 'User' })
   userId: Types.ObjectId;
 
   @Prop()
@@ -32,7 +32,7 @@ export class Resume extends Document {
   @Prop({
     type: String,
     enum: ParsingStatus,
-    default: ParsingStatus.PENDING
+    default: ParsingStatus.PENDING,
   })
   parsingStatus: ParsingStatus;
 
@@ -46,7 +46,7 @@ export class Resume extends Document {
   isPrimary: boolean;
 
   @Prop()
-  latestScore:Number;
+  latestScore: Number;
 
   @Prop({ type: Object })
   analysisResults: any;
@@ -54,7 +54,7 @@ export class Resume extends Document {
   @Prop()
   createdAt: Date;
 
-  @Prop({default:0})
+  @Prop({ default: 0 })
   totalResumes?: Number;
 }
 

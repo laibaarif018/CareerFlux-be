@@ -10,16 +10,19 @@ import {
   Param,
   Delete,
   BadRequestException,
+  Patch,
+  Put,
+  HttpStatus,
 } from '@nestjs/common';
-import { FileInterceptor,} from '@nestjs/platform-express';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ResumeService } from './resume.service';
 import { CloudinaryService } from '../../config/cloudinary';
 import { pdfMulterConfig } from '../../config/multer';
 import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
-import { DeleteResumeResponseDto } from './dto/delete.resume.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Resume } from './resume.schema';
+import { Resume } from './schema/resume.schema';
+import { IResponse } from 'src/utils/IResponse';
 
 @UseGuards(JwtAuthGuard)
 @Controller('resume')
@@ -48,7 +51,11 @@ export class ResumeController {
       file.originalname, // Pass the original file name
     );
 
-    return result;
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Resume uploaded successfully',
+      payload: result,
+    };
   }
 
   @Get('my-resumes')
@@ -66,7 +73,7 @@ export class ResumeController {
       await this.resumeService.getResumeWithParsedData(resumeId);
 
     return {
-      statusCode: 200,
+      statusCode: HttpStatus.OK,
       message: 'Successfully retrieved the data',
       payload: parsedData,
     };
@@ -79,29 +86,37 @@ export class ResumeController {
     return {
       statusCode: 200,
       message: 'Parsing status retrieved successfully',
-      resumeId: resume.resumeId,
-      parsingStatus: resume.parsingStatus,
+      payload: {
+        resumeId: resume.resumeId,
+        parsingStatus: resume.parsingStatus,
+      },
     };
   }
 
-   @Get('total/:userId')
+  @Get('total/:userId')
   async getTotalResumes(@Param('userId') userId: string) {
     const total = await this.resumeService.totalResume(userId);
     return {
-       totalResumes: total
-       };
+      statusCode: HttpStatus.OK,
+      message: 'Resumes counted successfully',
+      payload: {
+        totalResumes: total,
+      },
+    };
   }
 
   @Delete(':id')
-  async deleteResume(@Param('id') resumeId: string, @Req() req): Promise<DeleteResumeResponseDto> {
+  async deleteResume(@Param('id') resumeId: string, @Req() req) {
     const userId = req.user.sub;
     const result = await this.resumeService.deleteResume(resumeId, userId);
 
     return {
       statusCode: 200,
-       message: 'Resume deleted successfully',
-      resumeId: result.resumeId,
-      fileName: result.fileName,
+      message: 'Resume deleted successfully',
+      payload: {
+        resumeId: result.resumeId,
+        fileName: result.fileName,
+      },
     };
   }
   @Post(':resumeId/analyze')
@@ -130,7 +145,9 @@ export class ResumeController {
     // Check if the resume belongs to the user
     const resume = await this.getResumeById(resumeId);
     if (resume.userId.toString() !== userId) {
-      throw new BadRequestException('You can only check analysis status for your own resume');
+      throw new BadRequestException(
+        'You can only check analysis status for your own resume',
+      );
     }
 
     const result = await this.resumeService.getAnalysisStatus(resumeId);
@@ -149,7 +166,9 @@ export class ResumeController {
     // Check if the resume belongs to the user
     const resume = await this.getResumeById(resumeId);
     if (resume.userId.toString() !== userId) {
-      throw new BadRequestException('You can only view analysis results for your own resume');
+      throw new BadRequestException(
+        'You can only view analysis results for your own resume',
+      );
     }
 
     const result = await this.resumeService.getAnalysisResults(resumeId);
@@ -167,5 +186,36 @@ export class ResumeController {
       throw new BadRequestException('Resume not found');
     }
     return resume;
+  }
+
+  @Put(':id/set-primary')
+  async setAsPrimary(@Param('id') resumeId: string, @Req() req) {
+    const userId = req.user.sub;
+    const result = await this.resumeService.setAsPrimaryResume(
+      resumeId,
+      userId,
+    );
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Resume set as primary successfully',
+      payload: {
+        resumeId: result.resumeId,
+        fileName: result.fileName,
+        isOnlyResume: result.isOnlyResume,
+      },
+    };
+  }
+  @Get('best-score')
+  async getBestResumeScore(@Req() req) {
+    const userId = req.user.sub;
+
+    const score = await this.resumeService.getBestResume(userId);
+    console.log('best score in controller', score);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Best resume score retrieved successfully',
+      payload: score,
+    };
   }
 }

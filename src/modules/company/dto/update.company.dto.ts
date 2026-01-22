@@ -1,76 +1,78 @@
-// update.company.dto.ts
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { 
-  IsString, 
-  IsEmail, 
-  IsUrl, 
-  IsOptional, 
+import {
+  IsString,
+  IsEmail,
+  IsUrl,
+  IsOptional,
   MinLength,
-  Matches 
+  Matches,
 } from 'class-validator';
 
 export class UpdateCompanyDto {
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Company name',
-    example: 'Tech Corp Inc.'
+    example: 'Tech Corp Inc.',
   })
   @IsString()
   @MinLength(2, { message: 'Company name must be at least 2 characters' })
-  companyName: string;
+  companyName?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Company website URL',
-    example: 'https://example.com'
+    example: 'https://example.com',
   })
   @IsUrl({}, { message: 'Please enter a valid URL' })
-  websiteUrl: string;
+  websiteUrl?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Industry',
-    example: 'Technology'
+    example: 'Technology',
   })
   @IsString()
-  industry: string;
+  industry?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Company size',
-    example: '51-200'
+    example: '51-200',
   })
   @IsString()
-  companySize: string;
+  companySize?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Company description',
-    example: 'A leading tech company...'
+    example: 'A leading tech company...',
   })
   @IsString()
   @MinLength(10, { message: 'Description must be at least 10 characters' })
-  description: string;
+  description?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Primary contact name',
-    example: 'John Doe'
+    example: 'John Doe',
   })
   @IsString()
   @MinLength(2, { message: 'Contact name must be at least 2 characters' })
-  contactName: string;
+  contactName?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Contact email',
-    example: 'contact@example.com'
+    example: 'contact@example.com',
   })
   @IsEmail({}, { message: 'Please enter a valid email address' })
-  contactEmail: string;
+  contactEmail?: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Contact phone number',
-    example: '+1 (555) 000-0000'
+    example: '+1 (555) 000-0000',
   })
   @IsString()
-  @Matches(/^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/, {
-    message: 'Please enter a valid phone number'
-  })
-  contactNumber: string;
+  @Matches(
+    /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/,
+    {
+      message: 'Please enter a valid phone number',
+    },
+  )
+  contactNumber?: string;
 
   @ApiPropertyOptional({
     type: 'string',

@@ -7,7 +7,7 @@ import { ResumeParsingHandler } from './handlers/resume-parsing.handler';
 import { ResumeAnalysisHandler } from './handlers/resume-analysis.handler';
 import { OpenRouterService } from '../open-router/open-router.service';
 import { ResumeModule } from '../resume/resume.module';
-import { Resume, ResumeSchema } from '../resume/resume.schema';
+import { Resume, ResumeSchema } from '../resume/schema/resume.schema';
 
 @Module({
   imports: [

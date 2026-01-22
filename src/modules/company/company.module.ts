@@ -13,7 +13,7 @@ import { CompanyController } from './company.controller';
       { name: User.name, schema: UserSchema },
     ]),
   ],
-  controllers:[CompanyController],
+  controllers: [CompanyController],
   providers: [CompanyService, CloudinaryService],
   exports: [CompanyService],
 })

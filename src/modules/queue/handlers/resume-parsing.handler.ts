@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Resume } from '../../resume/resume.schema';
+import { Resume } from '../../resume/schema/resume.schema';
 import { OpenRouterService } from '../../open-router/open-router.service';
 
 @Injectable()

@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Delete,
   Get,
+  Param,
   UseInterceptors,
   UploadedFile,
 } from '@nestjs/common';
@@ -20,12 +21,7 @@ import { UserDto } from './dto/user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
 import { pdfMulterConfig } from '../../config/multer';
-
-interface IResponse<T> {
-  statusCode: number;
-  message: string;
-  payload?: T;
-}
+import { IResponse } from 'src/utils/IResponse';
 
 interface UserProfile {
   user: User;
@@ -48,6 +44,19 @@ export class UserController {
       statusCode: HttpStatus.CREATED,
       message: 'User created successfully',
       payload: { user },
+    };
+  }
+
+  //get all users
+  @Get('job-seekers')
+  @ApiResponse({ status: 200, description: 'Fetched all users successfully' })
+  async getAllUsers(): Promise<IResponse<User[]>> {
+    const users = await this.userService.getAllJobSeekers();
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Fetched all users successfully',
+      payload: users,
     };
   }
 
@@ -86,19 +95,61 @@ export class UserController {
     };
   }
 
-  
   // DELETE USER
   @Delete('profile')
   @UseGuards(JwtAuthGuard)
-  async deleteUser(
-    @Req() req,
-  ): Promise<IResponse<{ message: string }>> {
+  async deleteUser(@Req() req): Promise<IResponse<{ message: string }>> {
     const result = await this.userService.deleteUser(req.user.sub);
 
     return {
       statusCode: HttpStatus.OK,
       message: 'User deleted successfully',
       payload: result,
+    };
+  }
+
+  // SAVE JOB
+  @Post('save-job/:jobId')
+  @UseGuards(JwtAuthGuard)
+  async saveJob(
+    @Req() req,
+    @Param('jobId') jobId: string,
+  ): Promise<IResponse<any>> {
+    const result = await this.userService.saveJob(req.user.sub, jobId);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Job saved successfully',
+      payload: result,
+    };
+  }
+
+  // UNSAVE JOB
+  @Delete('unsave-job/:jobId')
+  @UseGuards(JwtAuthGuard)
+  async unsaveJob(
+    @Req() req,
+    @Param('jobId') jobId: string,
+  ): Promise<IResponse<any>> {
+    const result = await this.userService.unsaveJob(req.user.sub, jobId);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Job removed from saved list',
+      payload: result,
+    };
+  }
+
+  // GET SAVED JOBS
+  @Get('saved-jobs')
+  @UseGuards(JwtAuthGuard)
+  async getSavedJobs(@Req() req): Promise<IResponse<any>> {
+    const jobs = await this.userService.getSavedJobs(req.user.sub);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Saved jobs fetched successfully',
+      payload: jobs,
     };
   }
 }

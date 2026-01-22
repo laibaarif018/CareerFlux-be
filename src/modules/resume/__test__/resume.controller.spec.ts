@@ -3,7 +3,7 @@ import { ResumeController } from '../resume.controller';
 import { ResumeService } from '../resume.service';
 import { CloudinaryService } from '../../../config/cloudinary';
 import { getModelToken } from '@nestjs/mongoose';
-import { Resume } from '../resume.schema';
+import { Resume } from '../schema/resume.schema';
 import { QueueService } from '../../queue/queue.service';
 
 describe('ResumeController', () => {

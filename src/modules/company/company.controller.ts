@@ -17,13 +17,9 @@ import { CompanyService } from './company.service';
 import { Company } from './schemas/company.schema';
 import { JwtAuthGuard } from '../auth/jwt/jwt.auth.gaurd';
 import { imageMulterConfig } from '../../config/multer';
-import { UpdateCompanyDto } from './schemas/dto/update.company.dto';
-
-interface IResponse<T> {
-  statusCode: number;
-  message: string;
-  payload?: T;
-}
+import { UpdateCompanyDto } from './dto/update.company.dto';
+import { Types } from 'mongoose';
+import { IResponse } from '../../utils/IResponse';
 
 @ApiTags('company')
 @Controller('company')
@@ -38,7 +34,9 @@ export class CompanyController {
     description: 'Company profile retrieved successfully',
   })
   async getProfile(@Req() req): Promise<IResponse<Company>> {
-    const company = await this.companyService.getCompanyProfile(req.user.sub);
+    const company = await this.companyService.getCompanyProfile(
+      new Types.ObjectId(req.user.sub),
+    );
 
     return {
       statusCode: HttpStatus.OK,
@@ -51,7 +49,7 @@ export class CompanyController {
   @Put('profile')
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('logo', imageMulterConfig))
-  @ApiConsumes('multipart/form-data') // Important for Swagger documentation
+  @ApiConsumes('multipart/form-data')
   @ApiResponse({
     status: 200,
     description: 'Company profile updated successfully',
@@ -61,28 +59,17 @@ export class CompanyController {
     @Body() updateData: UpdateCompanyDto,
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<IResponse<Company>> {
-    // Log for debugging
-    console.log('Received file:', file ? file.originalname : 'No file');
-    console.log('Update data:', updateData);
+    const updatedCompany = await this.companyService.updateCompanyProfile(
+      new Types.ObjectId(req.user.sub),
+      updateData,
+      file,
+    );
 
-    try {
-      const updatedCompany = await this.companyService.updateCompanyProfile(
-        req.user.sub,
-        updateData,
-        file,
-      );
-
-      return {
-        statusCode: HttpStatus.OK,
-        message: 'Company profile updated successfully',
-        payload: updatedCompany,
-      };
-    } catch (error) {
-      console.error('Error updating company profile:', error);
-      throw new BadRequestException(
-        error.message || 'Failed to update company profile'
-      );
-    }
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Company profile updated successfully',
+      payload: updatedCompany,
+    };
   }
 
   // DELETE COMPANY

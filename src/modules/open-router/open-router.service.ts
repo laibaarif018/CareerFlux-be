@@ -43,7 +43,7 @@ export class OpenRouterService {
 
   async analyzeResume(text: any) {
     console.log('Inside resume analyzers');
-    console.log("text",text)
+    console.log('text', text);
 
     const response = await ollama.chat({
       model: 'llama3.2:3b',
@@ -67,8 +67,7 @@ Learning Roadmap:
 """
 ${text}
 """
-`
-
+`,
         },
       ],
       stream: false,

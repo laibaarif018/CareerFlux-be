@@ -4,7 +4,7 @@ import { Model, Types } from 'mongoose';
 import { Company, CompanyDocument } from './schemas/company.schema';
 import { User, UserDocument } from '../user/schemas/user.schema';
 import { CloudinaryService } from '../../config/cloudinary';
-import { UpdateCompanyDto } from './schemas/dto/update.company.dto';
+import { UpdateCompanyDto } from './dto/update.company.dto';
 
 @Injectable()
 export class CompanyService {
@@ -25,6 +25,7 @@ export class CompanyService {
   }
 
   async getCompanyProfile(userId: Types.ObjectId): Promise<Company> {
+    console.log('Fetching profile for userId:', userId);
     const company = await this.companyModel.findOne({ userId });
     if (!company) {
       throw new NotFoundException('Company not found');
@@ -38,28 +39,32 @@ export class CompanyService {
     file?: Express.Multer.File,
   ): Promise<Company> {
     let logoUrl: string | undefined;
-    
-    console.log('File received in service:', file ? file.originalname : 'No file');
 
-    // Get existing company to check for old logo
+    console.log(
+      'File received in service:',
+      file ? file.originalname : 'No file',
+    );
     const existingCompany = await this.companyModel.findOne({ userId });
-
-    // Upload new logo if provided
     if (file) {
       try {
         const folder = `CareerFlux/companies/${userId}`;
         console.log('Uploading to Cloudinary...');
-        
-        const uploadResult = await this.cloudinaryService.uploadFile(file, folder);
+
+        const uploadResult = await this.cloudinaryService.uploadFile(
+          file,
+          folder,
+        );
         logoUrl = uploadResult.secure_url;
-        
+
         console.log('Upload successful:', logoUrl);
 
         // Delete old logo from Cloudinary if it exists
         if (existingCompany?.logoUrl) {
           try {
             // Extract public_id from Cloudinary URL
-            const publicId = this.extractPublicIdFromUrl(existingCompany.logoUrl);
+            const publicId = this.extractPublicIdFromUrl(
+              existingCompany.logoUrl,
+            );
             if (publicId) {
               await this.cloudinaryService.deleteFile(publicId, 'image');
               console.log('Old logo deleted:', publicId);
@@ -119,7 +124,7 @@ export class CompanyService {
   async deleteCompany(userId: Types.ObjectId) {
     // Get company to delete logo from Cloudinary
     const company = await this.companyModel.findOne({ userId });
-    
+
     if (company?.logoUrl) {
       try {
         const publicId = this.extractPublicIdFromUrl(company.logoUrl);
@@ -143,11 +148,11 @@ export class CompanyService {
     try {
       const parts = url.split('/upload/');
       if (parts.length < 2) return null;
-      
+
       // Remove version number (v1234567890) and get the path
       const pathParts = parts[1].split('/');
       pathParts.shift(); // Remove version
-      
+
       // Join the rest and remove file extension
       const publicId = pathParts.join('/').replace(/\.[^/.]+$/, '');
       return publicId;

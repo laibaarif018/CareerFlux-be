@@ -8,7 +8,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ResumeModule } from './modules/resume/resume.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { CompanyModule } from './modules/company/company.module';
-
+import { JobModule } from './modules/job/job.module';
+import { ActivityModule } from './modules/activity/activity.module';
 
 @Module({
   imports: [
@@ -26,7 +27,9 @@ import { CompanyModule } from './modules/company/company.module';
     AuthModule,
     ResumeModule,
     QueueModule,
-    CompanyModule
+    CompanyModule,
+    JobModule,
+    ActivityModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -64,6 +64,7 @@ export class UpdateProfileDto {
     required: false 
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   minimumSalaryExpected?: number;
 

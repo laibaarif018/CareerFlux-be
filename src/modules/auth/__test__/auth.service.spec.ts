@@ -5,7 +5,7 @@ import { UserService } from '../../user/user.service';
 import { getModelToken } from '@nestjs/mongoose';
 import { User } from '../../user/schemas/user.schema';
 import { JobSeeker } from '../../user/schemas/jobseeker.schema ';
-import { Resume } from '../../resume/resume.schema';
+import { Resume } from '../../resume/schema/resume.schema';
 import { CompanyService } from '../../company/company.service';
 import { CloudinaryService } from '../../../config/cloudinary';
 

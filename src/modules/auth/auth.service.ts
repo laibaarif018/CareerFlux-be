@@ -82,7 +82,6 @@ export class AuthService {
     return{
       token:token,
       role:user.role
-
     }
 
   }
@@ -237,6 +236,36 @@ async googleAuth(googleUser: any) {
     needsPasswordSetup: !user.isPasswordSet,
   };
 }
+
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.userModel.findById(userId).select('+password');
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
+    console.log("curent",currentPassword)
+    console.log("stored",user.password)
+
+    if (!isMatch) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    user.password = hashedPassword;
+    await user.save();
+
+    return true;
+  }
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
     console.log("inside")
