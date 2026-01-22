@@ -1,69 +1,71 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsArray, IsObject, ValidateNested, IsEnum, IsNotEmpty, IsNumber } from 'class-validator';
+import { IsString, IsArray, IsObject, ValidateNested, IsEnum, IsNotEmpty, IsNumber, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class UpdateProfileDto {
-  @ApiProperty({ example: 'John Doe', description: 'User name', required: true })
-  @IsNotEmpty()
+  @ApiProperty({ example: 'John Doe', description: 'User name', required: false })
+  @IsOptional()
   @IsString()
-  name: string;
+  name?: string;
 
-  @ApiProperty({ example: '+1234567890', description: 'Phone number', required: true })
-  @IsNotEmpty()
+  @ApiProperty({ example: '+1234567890', description: 'Phone number', required: false })
+  @IsOptional()
   @IsString()
-  phoneNumber: string;
+  phoneNumber?: string;
 
-  @ApiProperty({ example: 'New York, USA', description: 'User location', required: true })
-  @IsNotEmpty()
+  @ApiProperty({ example: 'New York, USA', description: 'User location', required: false })
+  @IsOptional()
   @IsString()
-  location: string;
+  location?: string;
 
   @ApiProperty({ 
     example: 'junior', 
     description: 'Experience level', 
     enum: ['fresher', 'junior', 'mid', 'senior'],
-    required: true 
+    required: false 
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsEnum(['fresher', 'junior', 'mid', 'senior'])
-  experienceLevel: string;
+  experienceLevel?: string;
 
   @ApiProperty({ 
     example: ['Software Engineer', 'Frontend Developer'], 
     description: 'Preferred job roles',
-    required: true 
+    required: false 
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  preferredRoles: string[];
+  preferredRoles?: string[];
 
   @ApiProperty({ 
     example: ['Technology', 'Finance'], 
     description: 'Preferred industries',
-    required: true 
+    required: false 
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  preferredIndustries: string[];
+  preferredIndustries?: string[];
 
   @ApiProperty({ 
     example: ['New York', 'Remote'], 
     description: 'Preferred work locations',
-    required: true 
+    required: false 
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  preferredLocations: string[];
+  preferredLocations?: string[];
 
   @ApiProperty({ 
     example: { min: "$ 5000" }, 
     description: 'Preferred minimum salary ',
-    required: true 
+    required: false 
   })
-  @IsNotEmpty()
+  @IsOptional()
+  @Type(() => Number)
   @IsNumber()
-  minimumSalaryExpected:Number 
-  };
+  minimumSalaryExpected?: number;
+
+}

@@ -7,7 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model,Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
-import { User, UserDocument } from '../user/user.schema';
+import { User, UserDocument } from '../user/schemas/user.schema';
 import { SignInDto } from './dto/signin.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyDto } from './dto/verify.dto';
@@ -44,6 +44,7 @@ export class AuthService {
 
     const user = await this.usersService.create({
       ...dto,
+      // role: role || 'jobseeker', // Default to jobseeker if no role specified
       password: hashedPassword,
       isPasswordSet: true,
       verificationCode,
@@ -77,13 +78,18 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
     console.log('User authenticated successfully:', user.email);
+      const token=this.createJwt(user);
+    return{
+      token:token,
+      role:user.role
+    }
 
-    return this.createJwt(user);
   }
 
   /* ---------------- VERIFY EMAIL ---------------- */
   async verify(dto: VerifyDto) {
-    const user = await this.usersService.findUser(dto.email);
+    const result = await this.usersService.findUser(dto.email);
+    const user = result.user; // Extract user from the result
 
     if (user.emailVerifiedAt) {
       throw new BadRequestException('User already verified');
@@ -102,7 +108,8 @@ export class AuthService {
 
   /* ---------------- FORGOT PASSWORD ---------------- */
   async forgotPassword(dto: ForgotPasswordDto) {
-    const user = await this.usersService.findUser(dto.email);
+    const result = await this.usersService.findUser(dto.email);
+    const user = result.user; // Extract user from the result
 
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     user.verificationCode = code;
@@ -115,7 +122,8 @@ export class AuthService {
 
   /* ---------------- RESET PASSWORD ---------------- */
   async resetPassword(dto: ResetPasswordDto) {
-    const user = await this.usersService.findUser(dto.email);
+    const result = await this.usersService.findUser(dto.email);
+    const user = result.user; // Extract user from the result
 
     if (user.verificationCode !== dto.code) {
       throw new BadRequestException('Invalid verification code');
@@ -129,12 +137,12 @@ export class AuthService {
     return { success: true };
   }
 
- //SET PASSWORD (GOOGLE USERS) 
+ //SET PASSWORD (GOOGLE USERS)
   async setPassword(userId: string, password: string) {
     console.log("Set password ")
     const user = await this.userModel.findById( userId);
     console.log("user found", user)
-    if (!user) throw new Error('User not found'); 
+    if (!user) throw new Error('User not found');
     const hash = await bcrypt.hash(password, 10);
     await this.userModel.findByIdAndUpdate(userId, {
       password: hash,
@@ -228,6 +236,36 @@ async googleAuth(googleUser: any) {
     needsPasswordSetup: !user.isPasswordSet,
   };
 }
+
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.userModel.findById(userId).select('+password');
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
+    console.log("curent",currentPassword)
+    console.log("stored",user.password)
+
+    if (!isMatch) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    user.password = hashedPassword;
+    await user.save();
+
+    return true;
+  }
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
     console.log("inside")

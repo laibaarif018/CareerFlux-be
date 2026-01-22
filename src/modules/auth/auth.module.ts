@@ -8,6 +8,8 @@ import { AuthController } from './auth.controller';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserService } from '../user/user.service';
 import { GoogleStrategy } from './auth.google.strategy';
+import { CompanyModule } from '../company/company.module';
+import { ActivityModule } from '../activity/activity.module';
 
 @Module({
   imports: [
@@ -20,7 +22,7 @@ import { GoogleStrategy } from './auth.google.strategy';
     signOptions: { expiresIn: '1d' },
   }),
   inject: [ConfigService],
-}),
+}),CompanyModule,ActivityModule 
   ],
   providers: [AuthService, JwtStrategy, UserService, GoogleStrategy],
   controllers: [AuthController],

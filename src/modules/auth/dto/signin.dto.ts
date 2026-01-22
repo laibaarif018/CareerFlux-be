@@ -21,5 +21,5 @@ export class SignInDto{
 
     // @IsNotEmpty()
     // @ApiProperty({ example: 'user', description: 'The role of the user' })
-    // role:'user' | 'company';
+    // role:string;
 }

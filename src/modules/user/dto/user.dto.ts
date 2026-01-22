@@ -40,5 +40,5 @@ export class UserDto {
 
   isPasswordSet?: boolean;
 
-  // role: 'user' | 'company';
+   role?: string
 }

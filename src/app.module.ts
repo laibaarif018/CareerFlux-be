@@ -5,6 +5,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './modules/user/user.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ResumeModule } from './modules/resume/resume.module';
+import { QueueModule } from './modules/queue/queue.module';
+import { CompanyModule } from './modules/company/company.module';
+import { JobModule } from './modules/job/job.module';
+import { ActivityModule } from './modules/activity/activity.module';
 
 @Module({
   imports: [
@@ -20,6 +25,11 @@ import { AuthModule } from './modules/auth/auth.module';
     }),
     UserModule,
     AuthModule,
+    ResumeModule,
+    QueueModule,
+    CompanyModule,
+    JobModule,
+    ActivityModule,
   ],
   controllers: [AppController],
   providers: [AppService],

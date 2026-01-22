@@ -21,7 +21,7 @@ import { ForgotPasswordDto } from './dto/forgot.password.dto';
 import { ResetPasswordDto } from './dto/reset.password.dto';
 import { VerifyDto } from './dto/verify.dto';
 import { AuthGuard } from '@nestjs/passport';
-import { Types } from 'mongoose';
+import { ChangePasswordDto } from './dto/change.password.dto';
 import { ConnectGoogleDto } from './dto/connect.google';
 
 @ApiTags('auth')
@@ -48,6 +48,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Email check completed' })
   async checkEmail(@Body() dto: EmailCheckDto) {
     const result = await this.authService.checkEmail(dto.email);
+    console.log("userId", result.userId);
     return {
       statusCode: HttpStatus.OK,
       message: 'Email check completed',
@@ -64,13 +65,14 @@ export class AuthController {
   ) {
     const token = await this.authService.login(dto);
 
-    res.cookie('access_token', token, this.getCookieOptions());
+    res.cookie('access_token', token.token, this.getCookieOptions());
     // console.log("cookie",res.cookie('access_token', token, this.getCookieOptions()))
     console.log('Login successful, cookie set.');
 
     return {
       statusCode: HttpStatus.OK,
       message: 'User logged in successfully',
+      payload: {role: token.role},
     };
   }
 
@@ -95,12 +97,11 @@ export class AuthController {
       payload: result,
     };
   }
- 
 
   // ------------------ GOOGLE CALLBACK ------------------
   @Get('google')
   @UseGuards(AuthGuard('google'))
-   @ApiResponse({
+  @ApiResponse({
     status: 302,
     description: 'Redirect to Google for authentication',
   })
@@ -110,23 +111,23 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req, @Res() res: Response) {
-    const result = await this.authService.googleAuth(req.user)
+    const result = await this.authService.googleAuth(req.user);
 
-    const FRONTEND_URL = 'http://localhost:3000'
+    const FRONTEND_URL = 'http://localhost:3000';
 
     if (result.verificationRequired) {
       return res.redirect(
         `${FRONTEND_URL}/auth/oauth-callback?verificationRequired=true&email=${encodeURIComponent(
           result.email,
         )}&googleId=${result.googleId}`,
-      )
+      );
     }
 
-    res.cookie('access_token', result.token, this.getCookieOptions())
+    res.cookie('access_token', result.token, this.getCookieOptions());
 
     return res.redirect(
       `${FRONTEND_URL}/auth/oauth-callback?needsPasswordSetup=${result.needsPasswordSetup}`,
-    )
+    );
   }
 
   @Put('set-role')
@@ -140,10 +141,10 @@ export class AuthController {
   async setPassword(
     //@Req() req,
     @Res({ passthrough: true }) res: Response,
-    @Body() dto: {password: string, userId: string},
+    @Body() dto: { password: string; userId: string },
   ) {
-    const token =await this.authService.setPassword(dto.userId, dto.password);
-    console.log("token", token)
+    const token = await this.authService.setPassword(dto.userId, dto.password);
+    console.log('token', token);
     res.cookie('access_token', token, this.getCookieOptions());
     return {
       statusCode: HttpStatus.OK,
@@ -203,18 +204,36 @@ export class AuthController {
     status: 200,
     description: 'CareerFlux account connected with google',
   })
-  async connectGoogle(@Res({ passthrough: true }) res: Response,@Body() dto: ConnectGoogleDto) {
+  async connectGoogle(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ConnectGoogleDto,
+  ) {
     const token = await this.authService.verifyGoogleLink(
       dto.email,
       dto.code,
-      dto.googleId
+      dto.googleId,
     );
-    console.log(token)
-    res.cookie('access_token', token.token, this.getCookieOptions())
-    console.log("hjayisdj")
+    console.log(token);
+    res.cookie('access_token', token.token, this.getCookieOptions());
+    console.log('hjayisdj');
     return {
       statusCode: HttpStatus.OK,
-      message: 'Connected successfully'
+      message: 'Connected successfully',
+    };
+  }
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  
+  async changePassword(@Req() req, @Body() dto: ChangePasswordDto) {
+    await this.authService.changePassword(
+      req.user.sub,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+
+    return {
+      success: true,
+      message: 'Password changed successfully',
     };
   }
 }
