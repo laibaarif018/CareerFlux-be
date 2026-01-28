@@ -1,13 +1,14 @@
-import { transporter } from "../services/email";
+import { transporter } from '../services/email';
+import path from 'path';
 
 const generateEmail = (
   to: string,
   subject: string,
   code: string,
-  name: string
+  name: string,
 ) => {
   transporter.sendMail({
-    from: "CareerFlux <verification@careerflux.com>",
+    from: 'CareerFlux <noreply@careerflux.com>',
     to,
     subject: `${subject} Verification`,
     html: `
@@ -35,10 +36,12 @@ const generateEmail = (
             <tr>
               <td align="center" style="padding-bottom: 24px;">
                 <img 
-                  src="https://your-logo-url.com/logo.png" 
+                  src="https://res.cloudinary.com/ddpqxo07x/image/upload/v1769516398/carreerflux_ww6rco.png"
                   alt="CareerFlux"
                   height="36"
+                  style="display:block;"
                 />
+
               </td>
             </tr>
 
@@ -78,7 +81,7 @@ const generateEmail = (
                   font-size: 26px;
                   font-weight: 700;
                   letter-spacing: 4px;
-                  color: #2563eb;
+                  color: #106784;
                   background-color: #eef2ff;
                   border-radius: 8px;
                 ">
@@ -121,7 +124,17 @@ const generateEmail = (
     </table>
   </body>
 </html>
-    `,
+  //   `,
+  //   attachments: [
+  //     {
+  //       filename: "logo.png",
+  //       path: path.join(process.cwd(), 'assets/logo.png'),
+  //       cid: 'careerflux-logo',
+
+  //       contentDisposition: 'inline',
+  //       contentType: 'image/png',
+  //     },
+  //   ],
   });
 };
 

@@ -31,6 +31,7 @@ export class AuthService {
       exists: !!user,
       hasPassword: !!user?.password,
       userId: user?._id,
+      role:user?.role
     };
   }
 
@@ -164,6 +165,7 @@ async googleAuth(googleUser: any) {
 
   let user = await this.userModel.findOne({ email })
 
+  // 🔁Email exists but not linked to Google → VERIFY
   if (user && !user.googleId) {
     const code = Math.floor(100000 + Math.random() * 900000).toString()
 
@@ -179,38 +181,45 @@ async googleAuth(googleUser: any) {
 
     return {
       verificationRequired: true,
-      email,
-      googleId,
+      email: user.email,
     }
   }
+
+  // Email linked to different Google account
   if (user && user.googleId && user.googleId !== googleId) {
     throw new UnauthorizedException(
       'This email is already linked with another Google account',
     )
   }
+
+  //  Existing Google user
   if (user && user.googleId === googleId) {
+    const token = this.createJwt(user)
+
     return {
-      token: this.createJwt(user),
-      user,
-      needsPasswordSetup: !user.isPasswordSet,
+      token,
+      role: user.role,
     }
   }
 
-  // 🆕 New Google user → CREATE
+  // New Google user
   user = await this.userModel.create({
     name,
     email,
     googleId,
+    role: 'unassigned', 
     isGoogleLinked: true,
     isPasswordSet: false,
   })
 
+  const token = this.createJwt(user)
+
   return {
-    token: this.createJwt(user),
-    user,
-    needsPasswordSetup: true,
+    token,
+    role: user.role,
   }
 }
+
 
   async verifyGoogleLink(email: string, code: string, googleId: string) {
   const user = await this.userModel.findOne({ email });
@@ -228,12 +237,14 @@ async googleAuth(googleUser: any) {
   user.verificationCode = "null";
 
 
+
   await user.save();
 
   return {
     token: this.createJwt(user),
     user,
     needsPasswordSetup: !user.isPasswordSet,
+    role:user.role
   };
 }
 

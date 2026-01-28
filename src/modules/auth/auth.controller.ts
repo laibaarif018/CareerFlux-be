@@ -107,28 +107,30 @@ export class AuthController {
   })
   async googleAuth() {}
 
-  // 2️⃣ Google OAuth callback
-  @Get('google/callback')
-  @UseGuards(AuthGuard('google'))
-  async googleCallback(@Req() req, @Res() res: Response) {
-    const result = await this.authService.googleAuth(req.user);
+ @Get('google/callback')
+@UseGuards(AuthGuard('google'))
+async googleCallback(@Req() req, @Res() res: Response) {
+  const result = await this.authService.googleAuth(req.user)
 
-    const FRONTEND_URL = 'http://localhost:3000';
+  const FRONTEND_URL = 'http://localhost:3000'
 
-    if (result.verificationRequired) {
-      return res.redirect(
-        `${FRONTEND_URL}/auth/oauth-callback?verificationRequired=true&email=${encodeURIComponent(
-          result.email,
-        )}&googleId=${result.googleId}`,
-      );
-    }
-
-    res.cookie('access_token', result.token, this.getCookieOptions());
-
+  // Verification flow
+  if (result.verificationRequired) {
     return res.redirect(
-      `${FRONTEND_URL}/auth/oauth-callback?needsPasswordSetup=${result.needsPasswordSetup}`,
-    );
+      `${FRONTEND_URL}/auth/oauth-callback?verificationRequired=true&email=${encodeURIComponent(
+        result.email,
+      )}`,
+    )
   }
+
+  // Authenticated user → set cookie
+  res.cookie('access_token', result.token, this.getCookieOptions())
+
+  return res.redirect(
+    `${FRONTEND_URL}/auth/oauth-callback?role=${result.role}`,
+  )
+}
+
 
   @Put('set-role')
   @UseGuards(JwtAuthGuard)
