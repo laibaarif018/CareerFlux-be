@@ -26,7 +26,9 @@ export class AuthService {
 
   /* ---------------- EMAIL CHECK ---------------- */
   async checkEmail(email: string) {
-    const user = await this.userModel.findOne({ email });
+    const user = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${email}$`, 'i') } 
+    });
     return {
       exists: !!user,
       hasPassword: !!user?.password,
@@ -37,6 +39,15 @@ export class AuthService {
 
   /* ---------------- SIGNUP ---------------- */
   async signup(dto: SignInDto) {
+    
+    const existingUser = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } 
+    });
+
+    if (existingUser) {
+      throw new BadRequestException('Email is already registered. Please use another email.');
+    }
+
     const { password } = dto;
     const hashedPassword = await bcrypt.hash(password, 10);
     const verificationCode = Math.floor(
@@ -61,10 +72,13 @@ export class AuthService {
     return { email: user.email };
   }
 
+
   /* ---------------- LOGIN ---------------- */
   async login(dto: LoginDto) {
     console.log('Attempting to authenticate user with email:', dto.email);
-    const user = await this.userModel.findOne({ email: dto.email });
+    const user = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+    });
     console.log('User found:', user ? user.email : 'No user found');
     if (!user || !user.password) {
       console.log('Authentication failed: Invalid credentials');
@@ -89,8 +103,14 @@ export class AuthService {
 
   /* ---------------- VERIFY EMAIL ---------------- */
   async verify(dto: VerifyDto) {
-    const result = await this.usersService.findUser(dto.email);
-    const user = result.user; // Extract user from the result
+    // Find user with case-insensitive email match
+    const user = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
 
     if (user.emailVerifiedAt) {
       throw new BadRequestException('User already verified');
@@ -109,8 +129,14 @@ export class AuthService {
 
   /* ---------------- FORGOT PASSWORD ---------------- */
   async forgotPassword(dto: ForgotPasswordDto) {
-    const result = await this.usersService.findUser(dto.email);
-    const user = result.user; // Extract user from the result
+    // Find user with case-insensitive email match
+    const user = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
 
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     user.verificationCode = code;
@@ -123,8 +149,14 @@ export class AuthService {
 
   /* ---------------- RESET PASSWORD ---------------- */
   async resetPassword(dto: ResetPasswordDto) {
-    const result = await this.usersService.findUser(dto.email);
-    const user = result.user; // Extract user from the result
+    // Find user with case-insensitive email match
+    const user = await this.userModel.findOne({
+      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
 
     if (user.verificationCode !== dto.code) {
       throw new BadRequestException('Invalid verification code');
@@ -163,7 +195,10 @@ export class AuthService {
 async googleAuth(googleUser: any) {
   const { email, name, googleId } = googleUser
 
-  let user = await this.userModel.findOne({ email })
+  // Find user with case-insensitive email match
+  let user = await this.userModel.findOne({
+    email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+  })
 
   // 🔁Email exists but not linked to Google → VERIFY
   if (user && !user.googleId) {
@@ -207,7 +242,7 @@ async googleAuth(googleUser: any) {
     name,
     email,
     googleId,
-    role: 'unassigned', 
+    role: 'unassigned',
     isGoogleLinked: true,
     isPasswordSet: false,
   })
@@ -222,7 +257,10 @@ async googleAuth(googleUser: any) {
 
 
   async verifyGoogleLink(email: string, code: string, googleId: string) {
-  const user = await this.userModel.findOne({ email });
+  // Find user with case-insensitive email match
+  const user = await this.userModel.findOne({
+    email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+  });
 
   if (!user) {
     throw new UnauthorizedException('User not found');
@@ -277,6 +315,36 @@ async googleAuth(googleUser: any) {
 
     return true;
   }
+   /* ---------------- RESEND CODE ---------------- */                                                                                 
+ async resendCode(email: string, purpose: 'verification' | 'forgot_password') {
+   // Find user with case-insensitive email match
+   const user = await this.userModel.findOne({
+     email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+   });
+   if (!user) {
+     throw new BadRequestException('User not found');
+   }
+
+   // Generate a new verification code
+   const code = Math.floor(100000 + Math.random() * 900000).toString();
+   user.verificationCode = code;
+   await user.save();
+   // Send appropriate email based on purpose
+   if (purpose === 'verification') {
+     if (user.emailVerifiedAt) {
+       throw new BadRequestException('User already verified');
+     }
+     generateEmail(
+       user.email,
+       'Email Verification',
+       code,
+       user.name,
+     );
+   } else if (purpose === 'forgot_password') {
+     generateEmail(user.email, 'Password Reset', code, user.name);
+   }
+   return { email: user.email };
+ }
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
     console.log("inside")

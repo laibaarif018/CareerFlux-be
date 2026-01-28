@@ -23,6 +23,7 @@ import { VerifyDto } from './dto/verify.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { ChangePasswordDto } from './dto/change.password.dto';
 import { ConnectGoogleDto } from './dto/connect.google';
+import { ResendCodeDto } from './dto/resend-code.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -225,7 +226,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
   }
   @UseGuards(JwtAuthGuard)
   @Post('change-password')
-  
+
   async changePassword(@Req() req, @Body() dto: ChangePasswordDto) {
     await this.authService.changePassword(
       req.user.sub,
@@ -236,6 +237,18 @@ async googleCallback(@Req() req, @Res() res: Response) {
     return {
       success: true,
       message: 'Password changed successfully',
+    };
+  }
+
+  @Post('resend-code')
+  @ApiResponse({ status: 200, description: 'Verification code resent successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid email or user already verified' })
+  async resendCode(@Body() dto: ResendCodeDto) {
+    const result = await this.authService.resendCode(dto.email, dto.purpose);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Verification code resent successfully',
+      payload: result,
     };
   }
 }

@@ -36,7 +36,7 @@ const generateEmail = (
             <tr>
               <td align="center" style="padding-bottom: 24px;">
                 <img 
-                  src="https://res.cloudinary.com/ddpqxo07x/image/upload/v1769516398/carreerflux_ww6rco.png"
+                  src="https://res.cloudinary.com/ddpqxo07x/image/upload/v1769601198/1.1_Logo_didwzl.jpg"
                   alt="CareerFlux"
                   height="36"
                   style="display:block;"
