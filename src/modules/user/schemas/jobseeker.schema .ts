@@ -38,4 +38,11 @@ export class JobSeeker {
 
 export const JobSeekerSchema = SchemaFactory.createForClass(JobSeeker);
 
+// Add indexes for commonly queried fields
+JobSeekerSchema.index({ userId: 1 }); // For user lookups
+JobSeekerSchema.index({ experienceLevel: 1 }); // For experience level filtering
+JobSeekerSchema.index({ location: 1 }); // For location-based searches
+JobSeekerSchema.index({ savedJobs: 1 }); // For saved jobs queries
+JobSeekerSchema.index({ primaryResumeId: 1 }); // For primary resume lookups
+
 

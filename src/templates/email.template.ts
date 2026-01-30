@@ -1,13 +1,18 @@
-import { transporter } from '../services/email';
+import { createTransporter } from '../services/email';
+import { ConfigService } from '@nestjs/config';
 import path from 'path';
 
-const generateEmail = (
+// Function to send email - requires ConfigService for environment variables
+export const sendEmail = async (
+  configService: ConfigService,
   to: string,
   subject: string,
   code: string,
   name: string,
 ) => {
-  transporter.sendMail({
+  const transporter = createTransporter(configService);
+
+  return transporter.sendMail({
     from: 'CareerFlux <noreply@careerflux.com>',
     to,
     subject: `${subject} Verification`,
@@ -23,7 +28,7 @@ const generateEmail = (
     <table width="100%" cellpadding="0" cellspacing="0">
       <tr>
         <td align="center" style="padding: 40px 16px;">
-          
+
           <!-- Card -->
           <table width="100%" cellpadding="0" cellspacing="0" style="
             max-width: 520px;
@@ -31,11 +36,11 @@ const generateEmail = (
             border-radius: 10px;
             padding: 32px;
           ">
-            
+
             <!-- Logo -->
             <tr>
               <td align="center" style="padding-bottom: 24px;">
-                <img 
+                <img
                   src="https://res.cloudinary.com/ddpqxo07x/image/upload/v1769601198/1.1_Logo_didwzl.jpg"
                   alt="CareerFlux"
                   height="36"
@@ -124,18 +129,9 @@ const generateEmail = (
     </table>
   </body>
 </html>
-  //   `,
-  //   attachments: [
-  //     {
-  //       filename: "logo.png",
-  //       path: path.join(process.cwd(), 'assets/logo.png'),
-  //       cid: 'careerflux-logo',
-
-  //       contentDisposition: 'inline',
-  //       contentType: 'image/png',
-  //     },
-  //   ],
+    `,
+  }).catch(error => {
+    console.error('Failed to send email:', error);
+    throw error;
   });
 };
-
-export { generateEmail };

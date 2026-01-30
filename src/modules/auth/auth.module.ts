@@ -22,7 +22,7 @@ import { ActivityModule } from '../activity/activity.module';
     signOptions: { expiresIn: '1d' },
   }),
   inject: [ConfigService],
-}),CompanyModule,ActivityModule 
+}),CompanyModule,ActivityModule
   ],
   providers: [AuthService, JwtStrategy, UserService, GoogleStrategy],
   controllers: [AuthController],

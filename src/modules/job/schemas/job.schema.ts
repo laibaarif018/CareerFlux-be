@@ -61,3 +61,14 @@ export class Job {
 }
 
 export const JobSchema = SchemaFactory.createForClass(Job);
+
+// Add indexes for commonly queried fields
+JobSchema.index({ companyId: 1 }); // For company job listings
+JobSchema.index({ isActive: 1 }); // For active job filtering
+JobSchema.index({ experienceLevel: 1 }); // For experience level filtering
+JobSchema.index({ jobType: 1 }); // For job type filtering
+JobSchema.index({ location: 1 }); // For location-based searches
+JobSchema.index({ skills: 1 }); // For skill-based searches
+JobSchema.index({ createdAt: -1 }); // For chronological ordering
+JobSchema.index({ companyId: 1, isActive: 1 }); // For company's active jobs
+JobSchema.index({ title: 'text', description: 'text', skills: 'text' }); // For text search

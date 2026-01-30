@@ -9,6 +9,7 @@ import {
   HttpStatus,
   Put,
   Get,
+  Logger
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -24,10 +25,13 @@ import { AuthGuard } from '@nestjs/passport';
 import { ChangePasswordDto } from './dto/change.password.dto';
 import { ConnectGoogleDto } from './dto/connect.google';
 import { ResendCodeDto } from './dto/resend-code.dto';
+import { AuthRateLimitGuard } from '../../guards/auth-rate-limit.guard';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private authService: AuthService,
     private configService: ConfigService,
@@ -46,10 +50,10 @@ export class AuthController {
   }
   // ------------------ EMAIL CHECK ------------------
   @Post('check-email')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'Email check completed' })
   async checkEmail(@Body() dto: EmailCheckDto) {
     const result = await this.authService.checkEmail(dto.email);
-    console.log("userId", result.userId);
     return {
       statusCode: HttpStatus.OK,
       message: 'Email check completed',
@@ -59,6 +63,7 @@ export class AuthController {
 
   // ------------------ LOGIN ------------------
   @Post('login')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'User logged in successfully' })
   async login(
     @Body() dto: LoginDto,
@@ -67,8 +72,6 @@ export class AuthController {
     const token = await this.authService.login(dto);
 
     res.cookie('access_token', token.token, this.getCookieOptions());
-    // console.log("cookie",res.cookie('access_token', token, this.getCookieOptions()))
-    console.log('Login successful, cookie set.');
 
     return {
       statusCode: HttpStatus.OK,
@@ -90,6 +93,7 @@ export class AuthController {
 
   // ------------------ SIGNUP ------------------
   @Post('signup')
+  @UseGuards(AuthRateLimitGuard)
   async signup(@Body() dto: SignInDto) {
     const result = await this.authService.signup(dto);
     return {
@@ -147,7 +151,6 @@ async googleCallback(@Req() req, @Res() res: Response) {
     @Body() dto: { password: string; userId: string },
   ) {
     const token = await this.authService.setPassword(dto.userId, dto.password);
-    console.log('token', token);
     res.cookie('access_token', token, this.getCookieOptions());
     return {
       statusCode: HttpStatus.OK,
@@ -166,6 +169,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
   }
 
   @Post('verify')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'Verification successful' })
   @ApiResponse({ status: 400, description: 'Invalid verification code' })
   async verify(
@@ -182,6 +186,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
     };
   }
   @Post('forgot-password')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'Password reset email sent' })
   @ApiResponse({ status: 400, description: 'Invalid email' })
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -193,6 +198,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
     };
   }
   @Post('reset-password')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'Password reset successful' })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     const result = await this.authService.resetPassword(dto);
@@ -203,6 +209,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
     };
   }
   @Post('connect-google')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({
     status: 200,
     description: 'CareerFlux account connected with google',
@@ -216,9 +223,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
       dto.code,
       dto.googleId,
     );
-    console.log(token);
     res.cookie('access_token', token.token, this.getCookieOptions());
-    console.log('hjayisdj');
     return {
       statusCode: HttpStatus.OK,
       message: 'Connected successfully',
@@ -241,6 +246,7 @@ async googleCallback(@Req() req, @Res() res: Response) {
   }
 
   @Post('resend-code')
+  @UseGuards(AuthRateLimitGuard)
   @ApiResponse({ status: 200, description: 'Verification code resent successfully' })
   @ApiResponse({ status: 400, description: 'Invalid email or user already verified' })
   async resendCode(@Body() dto: ResendCodeDto) {

@@ -28,7 +28,7 @@ export class QueueProcessorService implements OnModuleInit {
   private async processJobs(): Promise<void> {
     if (this.isProcessing) {
       // If already processing, schedule next check after a delay
-      setTimeout(() => this.processJobs(), 1000);
+      setTimeout(() => this.processJobs(), 100); // Reduced delay for better responsiveness
       return;
     }
 
@@ -42,7 +42,7 @@ export class QueueProcessorService implements OnModuleInit {
         await this.processJob(job);
       } else {
         // No jobs available, wait before checking again
-        await this.delay(2000); // Wait 2 seconds before checking again
+        await this.delay(500); // Reduced delay when no jobs are available
       }
     } catch (error) {
       this.logger.error(`Error in job processing loop: ${error.message}`);
@@ -55,8 +55,6 @@ export class QueueProcessorService implements OnModuleInit {
 
   private async processJob(job: QueueItem): Promise<void> {
     try {
-      this.logger.log(`Processing job ${job._id} of type ${job.jobType}`);
-
       // Mark job as processing
       await this.queueService.markJobAsProcessing(job._id.toString());
 
@@ -91,8 +89,6 @@ export class QueueProcessorService implements OnModuleInit {
           JobStatus.COMPLETED,
           result,
         );
-
-        this.logger.log(`Job ${job._id} completed successfully`);
       }
     } catch (error) {
       this.logger.error(`Error processing job ${job._id}: ${error.message}`);
@@ -108,14 +104,12 @@ export class QueueProcessorService implements OnModuleInit {
           null,
           error.message,
         );
-        this.logger.log(`Job ${job._id} failed after ${updatedJob.maxAttempts} attempts`);
       } else {
         // Reset status to pending for retry
         await this.queueService.updateJobStatus(
           job._id.toString(),
           JobStatus.PENDING,
         );
-        this.logger.log(`Job ${job._id} will be retried. Attempt ${updatedJob?.attempts || 1}`);
       }
     }
   }

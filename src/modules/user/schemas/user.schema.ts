@@ -38,3 +38,10 @@ export class User {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+// Add indexes for commonly queried fields
+UserSchema.index({ email: 1 }); // For email lookups
+UserSchema.index({ googleId: 1 }); // For Google authentication lookups
+UserSchema.index({ role: 1 }); // For role-based queries
+UserSchema.index({ isActive: 1 }); // For filtering active users
+UserSchema.index({ emailVerifiedAt: 1 }); // For verification status queries

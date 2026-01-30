@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId, Types } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
@@ -12,6 +12,7 @@ import { ActivityService } from '../activity/activity.service';
 import { ActivityType } from '../activity/schema/activity.schema';
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(JobSeeker.name)
@@ -125,7 +126,6 @@ export class UserService {
   }
 
   async getProfile(userId: string) {
-    console.log('Fetching profile for userId:', userId);
     const user = await this.userModel.findById(new Types.ObjectId(userId));
     if (!user) throw new NotFoundException('User not found');
 

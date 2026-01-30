@@ -1,15 +1,17 @@
 import nodemailer from "nodemailer";
+import { ConfigService } from "@nestjs/config";
 
-export const transporter = nodemailer.createTransport({
-  // host: "sandbox.smtp.mailtrap.io",
-  service:"gmail",
-  // port: 2525,
-  secure: false,
-  auth: {
-    user: "mindurbusiness580@gmail.com",
-    pass: "ccmb yndf rieo tmje",
-  },
-});
+// Initialize transporter using environment variables
+export const createTransporter = (configService: ConfigService) => {
+  return nodemailer.createTransport({
+    service: configService.get<string>('EMAIL_SERVICE') || 'gmail',
+    secure: configService.get<boolean>('EMAIL_SECURE') || false,
+    auth: {
+      user: configService.get<string>('EMAIL_USER'),
+      pass: configService.get<string>('EMAIL_PASS'),
+    },
+  });
+};
 
 
 

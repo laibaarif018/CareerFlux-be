@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -14,6 +15,8 @@ import { ActivityType } from '../activity/schema/activity.schema';
 
 @Injectable()
 export class ResumeService {
+  private readonly logger = new Logger(ResumeService.name);
+
   constructor(
     @InjectModel(Resume.name) private resumeModel: Model<Resume>,
     private queueService: QueueService,
@@ -30,74 +33,74 @@ export class ResumeService {
   }
 
   async handleUpload(file: any, userId: string, originalFileName?: string) {
-    console.log('inside upload resume');
-
     if (!file) {
       throw new BadRequestException('Resume file is required');
     }
-    console.log('Secure Url', file.secure_url);
 
-    const rawText = await this.extractTextFromPdf(file.secure_url);
-    // console.log('raw text', rawText);
-    const totalResumes = await this.resumeModel.countDocuments({
-      userId: new Types.ObjectId(userId),
-    });
-    const resume = await this.resumeModel.create({
-      userId: new Types.ObjectId(userId),
-      fileName:
-        originalFileName ||
-        file.originalname ||
-        file.filename ||
-        'uploaded_resume.pdf',
-      fileUrl: file.secure_url,
-      publicId: file.public_id,
-      rawText,
-      parsedData: null,
-      parsingStatus: ParsingStatus.PENDING,
-      isPrimary: totalResumes === 0, // Set as primary if this is the first resume
-      createdAt: new Date(),
-    });
+    try {
+      const rawText = await this.extractTextFromPdf(file.secure_url);
+      const totalResumes = await this.resumeModel.countDocuments({
+        userId: new Types.ObjectId(userId),
+      });
 
-    // Add parsing job to the queue
-    const queueItem = await this.queueService.addJob('resume-parsing', {
-      resumeId: resume._id,
-      rawText,
-    });
+      const resume = await this.resumeModel.create({
+        userId: new Types.ObjectId(userId),
+        fileName:
+          originalFileName ||
+          file.originalname ||
+          file.filename ||
+          'uploaded_resume.pdf',
+        fileUrl: file.secure_url,
+        publicId: file.public_id,
+        rawText,
+        parsedData: null,
+        parsingStatus: ParsingStatus.PENDING,
+        isPrimary: totalResumes === 0, // Set as primary if this is the first resume
+        createdAt: new Date(),
+      });
 
-    // Update the resume with the queue job ID
-    await this.resumeModel.findByIdAndUpdate(resume._id, {
-      parsingJobId: queueItem._id,
-    });
-    // Log the resume upload activity
-    await this.activityService.logActivity(userId, {
-      action: ActivityType.RESUME_UPLOADED,
-      metadata: {
+      // Add parsing job to the queue
+      const queueItem = await this.queueService.addJob('resume-parsing', {
         resumeId: resume._id,
-        fileName: resume.fileName,
-      },
-    });
+        rawText,
+      });
 
-    return {
-      message: 'Resume uploaded successfully. Parsing in progress.',
-      resumeId: resume._id,
-      parsingJobId: queueItem._id,
-      parsingStatus: resume.parsingStatus,
-      parsedData: resume.parsedData,
-      fileName: resume.fileName,
-      totalResumes: resume.totalResumes,
-    };
+      // Update the resume with the queue job ID
+      await this.resumeModel.findByIdAndUpdate(resume._id, {
+        parsingJobId: queueItem._id,
+      });
+
+      // Log the resume upload activity
+      await this.activityService.logActivity(userId, {
+        action: ActivityType.RESUME_UPLOADED,
+        metadata: {
+          resumeId: resume._id,
+          fileName: resume.fileName,
+        },
+      });
+
+      return {
+        message: 'Resume uploaded successfully. Parsing in progress.',
+        resumeId: resume._id,
+        parsingJobId: queueItem._id,
+        parsingStatus: resume.parsingStatus,
+        parsedData: resume.parsedData,
+        fileName: resume.fileName,
+        totalResumes: resume.totalResumes,
+      };
+    } catch (error) {
+      this.logger.error(`Resume upload failed for user: ${userId}, error: ${error.message}`);
+      throw new BadRequestException('Resume upload failed');
+    }
   }
 
   async extractTextFromPdf(url: string): Promise<any> {
     try {
-      console.log('in pdf extract function');
       const parser = new PDFParse({ url });
-      console.log('parser', parser);
       const result = await parser.getText();
-      console.log('result', result);
       return result.text;
     } catch (error) {
-      console.error('PDF extraction error:', error);
+      this.logger.error(`PDF extraction failed: ${error.message}`);
       throw new BadRequestException('Failed to extract text from PDF');
     }
   }

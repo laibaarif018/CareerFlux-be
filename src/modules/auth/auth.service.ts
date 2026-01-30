@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model,Types } from 'mongoose';
@@ -13,21 +14,30 @@ import { LoginDto } from './dto/login.dto';
 import { VerifyDto } from './dto/verify.dto';
 import { ForgotPasswordDto } from './dto/forgot.password.dto';
 import { ResetPasswordDto } from './dto/reset.password.dto';
-import { generateEmail } from '../../templates/email.template';
+import { sendEmail } from '../../templates/email.template';
 import { UserService } from '../user/user.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private jwtService: JwtService,
     private usersService: UserService,
+    private configService: ConfigService,
   ) {}
 
   /* ---------------- EMAIL CHECK ---------------- */
   async checkEmail(email: string) {
+    // Validate email format first to prevent regex injection
+    if (!this.isValidEmail(email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     const user = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${email}$`, 'i') } 
+      email: new RegExp(`^${this.escapeRegExp(email)}$`, 'i')
     });
     return {
       exists: !!user,
@@ -37,11 +47,26 @@ export class AuthService {
     };
   }
 
+  private isValidEmail(email: string): boolean {
+    // Simple but effective email validation to prevent regex injection
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email) && email.length <= 254; // RFC 5321 limit
+  }
+
+  private escapeRegExp(string: string): string {
+    // Escape special regex characters to prevent injection
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
   /* ---------------- SIGNUP ---------------- */
   async signup(dto: SignInDto) {
-    
+    // Validate email format first
+    if (!this.isValidEmail(dto.email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     const existingUser = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } 
+      email: new RegExp(`^${this.escapeRegExp(dto.email)}$`, 'i')
     });
 
     if (existingUser) {
@@ -62,7 +87,8 @@ export class AuthService {
       verificationCode,
     });
 
-    generateEmail(
+    await sendEmail(
+      this.configService,
       user.email,
       'Email Verification',
       verificationCode,
@@ -75,24 +101,24 @@ export class AuthService {
 
   /* ---------------- LOGIN ---------------- */
   async login(dto: LoginDto) {
-    console.log('Attempting to authenticate user with email:', dto.email);
+    // Validate email format first
+    if (!this.isValidEmail(dto.email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     const user = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+      email: new RegExp(`^${this.escapeRegExp(dto.email)}$`, 'i') // Case-insensitive match
     });
-    console.log('User found:', user ? user.email : 'No user found');
     if (!user || !user.password) {
-      console.log('Authentication failed: Invalid credentials');
+      this.logger.warn(`Authentication failed for email: ${dto.email} - Invalid credentials`);
       throw new UnauthorizedException('Invalid credentials');
     }
-    console.log(dto.password);
-    console.log('hashed', user.password);
 
     const match = await bcrypt.compare(dto.password, user.password);
-    console.log('Password match result:', match);
     if (!match) {
+      this.logger.warn(`Authentication failed for email: ${dto.email} - Password mismatch`);
       throw new UnauthorizedException('Invalid credentials');
     }
-    console.log('User authenticated successfully:', user.email);
       const token=this.createJwt(user);
     return{
       token:token,
@@ -103,9 +129,14 @@ export class AuthService {
 
   /* ---------------- VERIFY EMAIL ---------------- */
   async verify(dto: VerifyDto) {
+    // Validate email format first
+    if (!this.isValidEmail(dto.email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     // Find user with case-insensitive email match
     const user = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+      email: new RegExp(`^${this.escapeRegExp(dto.email)}$`, 'i') // Case-insensitive match
     });
 
     if (!user) {
@@ -129,9 +160,14 @@ export class AuthService {
 
   /* ---------------- FORGOT PASSWORD ---------------- */
   async forgotPassword(dto: ForgotPasswordDto) {
+    // Validate email format first
+    if (!this.isValidEmail(dto.email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     // Find user with case-insensitive email match
     const user = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+      email: new RegExp(`^${this.escapeRegExp(dto.email)}$`, 'i') // Case-insensitive match
     });
 
     if (!user) {
@@ -142,16 +178,21 @@ export class AuthService {
     user.verificationCode = code;
     await user.save();
 
-    generateEmail(user.email, 'Password Reset', code, user.name);
+    await sendEmail(this.configService, user.email, 'Password Reset', code, user.name);
 
     return { email: user.email };
   }
 
   /* ---------------- RESET PASSWORD ---------------- */
   async resetPassword(dto: ResetPasswordDto) {
+    // Validate email format first
+    if (!this.isValidEmail(dto.email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
     // Find user with case-insensitive email match
     const user = await this.userModel.findOne({
-      email: { $regex: new RegExp(`^${dto.email}$`, 'i') } // Case-insensitive match
+      email: new RegExp(`^${this.escapeRegExp(dto.email)}$`, 'i') // Case-insensitive match
     });
 
     if (!user) {
@@ -172,16 +213,13 @@ export class AuthService {
 
  //SET PASSWORD (GOOGLE USERS)
   async setPassword(userId: string, password: string) {
-    console.log("Set password ")
     const user = await this.userModel.findById( userId);
-    console.log("user found", user)
     if (!user) throw new Error('User not found');
     const hash = await bcrypt.hash(password, 10);
     await this.userModel.findByIdAndUpdate(userId, {
       password: hash,
       isPasswordSet: true,
     });
-    console.log("password set")
     return this.createJwt(user);
   }
 
@@ -195,9 +233,14 @@ export class AuthService {
 async googleAuth(googleUser: any) {
   const { email, name, googleId } = googleUser
 
+  // Validate email format first
+  if (!this.isValidEmail(email)) {
+    throw new BadRequestException('Invalid email format');
+  }
+
   // Find user with case-insensitive email match
   let user = await this.userModel.findOne({
-    email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+    email: new RegExp(`^${this.escapeRegExp(email)}$`, 'i') // Case-insensitive match
   })
 
   // 🔁Email exists but not linked to Google → VERIFY
@@ -207,7 +250,8 @@ async googleAuth(googleUser: any) {
     user.verificationCode = code
     await user.save()
 
-    await generateEmail(
+    await sendEmail(
+      this.configService,
       user.email,
       'Email Verification',
       code,
@@ -257,9 +301,14 @@ async googleAuth(googleUser: any) {
 
 
   async verifyGoogleLink(email: string, code: string, googleId: string) {
+    // Validate email format first
+    if (!this.isValidEmail(email)) {
+      throw new BadRequestException('Invalid email format');
+    }
+
   // Find user with case-insensitive email match
   const user = await this.userModel.findOne({
-    email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+    email: new RegExp(`^${this.escapeRegExp(email)}$`, 'i') // Case-insensitive match
   });
 
   if (!user) {
@@ -301,10 +350,9 @@ async googleAuth(googleUser: any) {
       currentPassword,
       user.password,
     );
-    console.log("curent",currentPassword)
-    console.log("stored",user.password)
 
     if (!isMatch) {
+      this.logger.warn(`Password change failed - Current password is incorrect for user: ${userId}`);
       throw new BadRequestException('Current password is incorrect');
     }
 
@@ -313,13 +361,19 @@ async googleAuth(googleUser: any) {
     user.password = hashedPassword;
     await user.save();
 
+    this.logger.log(`Password changed successfully for user: ${userId}`);
     return true;
   }
-   /* ---------------- RESEND CODE ---------------- */                                                                                 
+   /* ---------------- RESEND CODE ---------------- */
  async resendCode(email: string, purpose: 'verification' | 'forgot_password') {
+   // Validate email format first
+   if (!this.isValidEmail(email)) {
+     throw new BadRequestException('Invalid email format');
+   }
+
    // Find user with case-insensitive email match
    const user = await this.userModel.findOne({
-     email: { $regex: new RegExp(`^${email}$`, 'i') } // Case-insensitive match
+     email: new RegExp(`^${this.escapeRegExp(email)}$`, 'i') // Case-insensitive match
    });
    if (!user) {
      throw new BadRequestException('User not found');
@@ -334,20 +388,20 @@ async googleAuth(googleUser: any) {
      if (user.emailVerifiedAt) {
        throw new BadRequestException('User already verified');
      }
-     generateEmail(
+     await sendEmail(
+       this.configService,
        user.email,
        'Email Verification',
        code,
        user.name,
      );
    } else if (purpose === 'forgot_password') {
-     generateEmail(user.email, 'Password Reset', code, user.name);
+     await sendEmail(this.configService, user.email, 'Password Reset', code, user.name);
    }
    return { email: user.email };
  }
   /* ---------------- JWT CREATION ---------------- */
   private createJwt(user: UserDocument) {
-    console.log("inside")
     return this.jwtService.sign({
       sub: String(user._id),
       email: user.email,

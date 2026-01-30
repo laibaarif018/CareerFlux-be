@@ -31,4 +31,10 @@ export class Activity extends Document {
 }
 
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
-// ActivitySchema.index({ userId: 1, action: 1 });
+
+// Add indexes for commonly queried fields
+ActivitySchema.index({ userId: 1 }); // For user activity lookups
+ActivitySchema.index({ action: 1 }); // For action-based queries
+ActivitySchema.index({ userId: 1, createdAt: -1 }); // For user's recent activities
+ActivitySchema.index({ userId: 1, action: 1 }); // For user's specific action queries
+ActivitySchema.index({ createdAt: -1 }); // For chronological ordering of activities
